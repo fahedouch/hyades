@@ -1,8 +1,88 @@
 ### Upgrading to 0.7.0
 
+* **Vulnerability policy REST API endpoints have been migrated from v1 to v2.**
+  The following v1 endpoints have been removed:
+
+    | Removed endpoint                             | Replacement                           |
+    |:---------------------------------------------|:--------------------------------------|
+    | `GET /api/v1/policy/vulnerability`           | `GET /api/v2/vuln-policies`           |
+    | `GET /api/v1/policy/vulnerability/{uuid}`    | `GET /api/v2/vuln-policies/{uuid}`    |
+    | `PUT /api/v1/policy/vulnerability`           | `POST /api/v2/vuln-policies`          |
+    | `POST /api/v1/policy/vulnerability`          | `PUT /api/v2/vuln-policies/{uuid}`    |
+    | `DELETE /api/v1/policy/vulnerability/{uuid}` | `DELETE /api/v2/vuln-policies/{uuid}` |
+    | `GET /api/v1/policy/vulnerability/bundle`    | `GET /api/v2/vuln-policy-bundles`     |
+
+    Vulnerability policies can now be created and managed directly via the REST API,
+    without requiring an external bundle. Policies managed via bundles continue to work.
+
+* **Vulnerability policies now support only a single condition per policy.**
+  Previously, multiple conditions could be defined per policy. During the upgrade,
+  only the first condition of each policy is retained. Policies that relied on multiple
+  conditions must be restructured, potentially by splitting them into separate policies
+  or by combining conditions using CEL expressions.
+
+* **S3 support for vulnerability policy bundle retrieval has been removed.**
+  The following configuration properties are no longer recognized:
+
+    | Removed property                         |
+    |:-----------------------------------------|
+    | `dt.vulnerability.policy.s3.access.key`  |
+    | `dt.vulnerability.policy.s3.secret.key`  |
+    | `dt.vulnerability.policy.s3.bucket.name` |
+    | `dt.vulnerability.policy.s3.bundle.name` |
+    | `dt.vulnerability.policy.s3.region`      |
+
+    Deployments that previously fetched bundles from S3 must switch to serving the bundle
+    via HTTP(S) and use `dt.vulnerability.policy.bundle.url` instead.
+
+* **The `dt.vulnerability.policy.bundle.source.type` configuration property has been removed.**
+  Bundle retrieval now only supports HTTP(S). No replacement is necessary if `dt.vulnerability.policy.bundle.url`
+  is already configured with an HTTP(S) URL.
+
+* **The `dt.vulnerability.policy.analysis.enabled` configuration property has been removed.**
+  Vulnerability policy analysis is now always enabled when policies exist.
+
+* The vulnerability policy bundle sync task configuration has been renamed:
+
+    | Before                                                 | After                                           |
+    |:-------------------------------------------------------|:------------------------------------------------|
+    | `dt.task.vulnerability.policy.fetch.cron`              | `dt.task.vulnerability-policy-bundle-sync.cron` |
+    | `dt.task.vulnerability.policy.fetch.lock.max.duration` | *(removed)*                                     |
+    | `dt.task.vulnerability.policy.fetch.lock.min.duration` | *(removed)*                                     |
+
+    The default sync interval changed from every 5 minutes to every 15 minutes.
+
+* **Secrets for Fortify SSC, DefectDojo, Kenna Security, and repository passwords have been
+  migrated to [secret management](../operations/secret-management/overview.md).** During the
+  upgrade, Fortify SSC tokens, DefectDojo API keys, and Kenna Security tokens are cleared from
+  the database, and repositories with stored passwords are disabled. After upgrading, configure
+  the required secrets via the secret management provider, then manually re-enable the affected
+  repositories.
+
+* **Bearer tokens changed from JWTs to opaque tokens.** All existing user sessions
+  are invalidated on upgrade. Users will need to log in again. The session timeout configuration
+  property has been renamed:
+
+    | Before                     | After                        | Default  |
+    |:---------------------------|:-----------------------------|:---------|
+    | `dt.auth.jwt.ttl.seconds`  | `dt.auth.session-timeout-ms` | 28800000 |
+
+    Note that the default session lifetime changed from 7 days to 8 hours. Deployments that
+    relied on the previous default, or that configured `dt.auth.jwt.ttl.seconds` explicitly,
+    must update their configuration accordingly.
+
+* **The role system introduced in 5.6.0 has been removed**.
+  It [never worked as intended](https://github.com/DependencyTrack/hyades/issues/2116),
+  weakened the existing authorization mechanism, and fixing it is not possible without 
+  significant breaking changes to the system.
 * The minimum supported PostgreSQL version has been raised from 13 to 14 ([hyades/#1910]).
+* **Kafka is no longer required**. The platform can now sustain itself on PostgreSQL alone
+  and no longer requires a separate message broker. Most of the asynchronous processing has
+  been migrated to a [durable execution](../architecture/design/durable-execution.md) model.
 * **The vulnerability-analyzer service has been removed**. Vulnerability analysis
   is now performed by the apiserver. Refer to the [design documentation](../architecture/design/vulnerability-analysis.md) for details.
+* **The repository-meta-analyzer service has been removed**. Package metadata resolution
+  is now performed by the apiserver. Refer to the [design documentation](../architecture/design/package-metadata-resolution.md) for details.
 * **The notification-publisher service has been removed**. Publishing of notifications
   is now performed by the apiserver. Refer to the [design documentation](../architecture/design/notifications.md) for details.
 * The way notification publishers and alerts are configured behind the scenes has changed.
@@ -37,6 +117,45 @@
       However, support for `alpine.database.*` configs will be removed prior to the GA release.
     * The new datasource configuration mechanism is documented [here](../operations/configuration/datasources.md).  
 
+* **All configuration properties have been standardized to use the `dt.` prefix**.                                                                                
+  Properties that previously used the `alpine.` prefix, or no prefix at all, are now under `dt.`.
+  For example:
+
+    | Before                               | After                                   |
+    |--------------------------------------|-----------------------------------------|
+    | `alpine.ldap.enabled`                | `dt.ldap.enabled`                       |
+    | `alpine.oidc.enabled`                | `dt.oidc.enabled`                       |
+    | `task.portfolio.metrics.update.cron` | `dt.task.portfolio.metrics.update.cron` |
+
+    * The naming rule is straightforward:
+        * `alpine.<suffix>` → `dt.<suffix>` (for all former `alpine.*` properties)
+        * `<name>` → `dt.<name>` (for all previously unprefixed properties)
+
+    When using environment variables, the same mapping applies: `ALPINE_LDAP_ENABLED` becomes
+    `DT_LDAP_ENABLED`, `TASK_PORTFOLIO_METRICS_UPDATE_CRON` becomes `DT_TASK_PORTFOLIO_METRICS_UPDATE_CRON`,
+    and so on.
+
+    No immediate action is required. Old property names and environment variables continue to work
+    via a fallback mechanism. However, they are deprecated and support will be removed in a future release.
+    Users are encouraged to update their configurations at their earliest convenience.
+
+* **Health and metrics endpoints have moved to a dedicated management server** that listens
+  on a separate port (default `9000`). The management server starts before init tasks, making
+  health probes available during the entire startup sequence.
+
+    | Endpoint  | Before                              | After                               |
+    |:----------|:------------------------------------|:------------------------------------|
+    | Health    | `http://<host>:8080/health`         | `http://<host>:9000/health`         |
+    | Liveness  | `http://<host>:8080/health/live`    | `http://<host>:9000/health/live`    |
+    | Readiness | `http://<host>:8080/health/ready`   | `http://<host>:9000/health/ready`   |
+    | Startup   | `http://<host>:8080/health/started` | `http://<host>:9000/health/started` |
+    | Metrics   | `http://<host>:8080/metrics`        | `http://<host>:9000/metrics`        |
+
+    Refer to the [observability documentation](../operations/observability.md) for details.
+
+* **The `LOGGING_LEVEL` environment variable has been removed**. Log levels are now configured
+  via `dt.logging.level."<logger-name>"` per-logger properties.
+  Refer to the [logging documentation](../operations/observability.md#logging) for details.
 * The following init task configurations have been removed and replaced with `init.tasks.datasource.name`:
     * `init.tasks.database.url`
     * `init.tasks.database.username`

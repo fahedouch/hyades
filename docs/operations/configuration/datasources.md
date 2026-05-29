@@ -1,8 +1,5 @@
 # Data Sources
 
-!!! warning
-    This document is only applicable to the API server component.
-
 Data sources are logical objects through which database connections can be acquired.
 
 ## How It Works
@@ -24,7 +21,7 @@ as well as the vast majority of background processing.
 
 Certain features of Dependency-Track can be configured to use
 a different data source than `default`. For example, the 
-[*database* secret management provider](../../usage/secret-management/providers.md#database).
+[*database* secret management provider](../../operations/secret-management/providers.md#database).
 Instead of database connection details, they accept a *data source name*, e.g. via
 [`dt.secret-management.database.datasource.name`](../../reference/configuration/api-server.md#dtsecret-managementdatabasedatasourcename).
 
@@ -152,7 +149,7 @@ services:
       DT_DATASOURCE_INIT_PASSWORD: "dtrack"
       DT_DATASOURCE_INIT_POOL_ENABLED: "false"
       # Configure initialisation tasks to use the above data source.
-      INIT_TASKS_DATASOURCE_NAME: "init"
+      DT_INIT_TASKS_DATASOURCE_NAME: "init"
 ```
 
 [PgBouncer]: https://www.pgbouncer.org/

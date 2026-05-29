@@ -9,6 +9,7 @@ edit_uri: blob/main/docs/
 
 theme:
   name: material
+  custom_dir: overrides
   palette:
   - scheme: default
     media: "(prefers-color-scheme: light)"
@@ -49,6 +50,7 @@ extra:
 markdown_extensions:
 - attr_list
 - admonition
+- def_list
 - footnotes
 - md_in_html
 - pymdownx.details
@@ -66,6 +68,8 @@ markdown_extensions:
       - name: mermaid
         class: mermaid
         format: !!python/name:pymdownx.superfences.fence_code_format
+- pymdownx.tabbed:
+    alternate_style: true
 - tables
 - toc:
     permalink: true
@@ -74,10 +78,14 @@ markdown_extensions:
 plugins:
 - search
 - social
+- swagger-ui-tag:
+    filter: true
+    supportedSubmitMethods: []
 
 nav:
 - Getting Started:
     - Overview: index.md
+    - Quick Start: getting-started/quickstart.md
     - Changes over v4: getting-started/changes-over-v4.md
     - Migrating from v4: getting-started/migrating-from-v4.md
     - Upgrading: getting-started/upgrading.md
@@ -85,35 +93,18 @@ nav:
     - Policy Compliance:
         - Overview: usage/policy-compliance/overview.md
         - Expressions: usage/policy-compliance/expressions.md
+        - Vulnerability Policies: usage/policy-compliance/vulnerability-policies.md
     - Notifications:
         - Overview: usage/notifications/overview.md
         - Publishers: usage/notifications/publishers.md
+        - Filter Expressions: usage/notifications/filter-expressions.md
         - Templating: usage/notifications/templating.md
-    - Secret Management:
-        - Overview: usage/secret-management/overview.md
-        - Providers: usage/secret-management/providers.md
-    - Access Control:
-        - Roles: usage/access-control/roles.md
 - Architecture:
     - Overview: architecture/index.md
-    - Decisions:
-        - Overview: architecture/decisions/000-index.md
-        - "ADR-001: Drop Kafka Dependency": architecture/decisions/001-drop-kafka-dependency.md
-        - "ADR-002: Workflow Orchestration": architecture/decisions/002-workflow-orchestration.md
-        - "ADR-003: Notification Publishing": architecture/decisions/003-notification-publishing.md
-        - "ADR-004: File Storage Plugin": architecture/decisions/004-file-storage-plugin.md
-        - "ADR-005: Materialize Project Hierarchies": architecture/decisions/005-materialize-project-hierarchies.md
-        - "ADR-006: Consolidate User Tables": architecture/decisions/006-consolidate-user-tables.md
-        - "ADR-007: Spec-First REST API v2": architecture/decisions/007-spec-first-rest-api-v2.md
-        - "ADR-009: Auth And Roles": architecture/decisions/009-auth-and-roles.md
-        - "ADR-010: Vulnerability Datasource Extension Point": architecture/decisions/010-vulnerability-datasource-extension-point.md
-        - "ADR-011: Notification Outbox": architecture/decisions/011-notification-outbox.md
-        - "ADR-012: Extension KV Store": architecture/decisions/012-extension-kv-store.md
-        - "ADR-013: Finding Status": architecture/decisions/013-finding-status.md
-        - "ADR-014: New Alias Schema": architecture/decisions/014-new-alias-schema.md
     - Design:
         - Durable Execution: architecture/design/durable-execution.md
         - Notifications: architecture/design/notifications.md
+        - Package Metadata Resolution: architecture/design/package-metadata-resolution.md
         - Vulnerability Analysis: architecture/design/vulnerability-analysis.md
         - Archive:
             - Workflow State Tracking: architecture/design/archive/workflow-state-tracking.md
@@ -121,7 +112,13 @@ nav:
     - Configuration:
         - Overview: operations/configuration/overview.md
         - Data Sources: operations/configuration/datasources.md
+        - File Storage: operations/configuration/file-storage.md
     - Database: operations/database.md
+    - Observability: operations/observability.md
+    - Secret Management:
+        - Overview: operations/secret-management/overview.md
+        - Providers: operations/secret-management/providers.md
+    - Scaling: operations/scaling.md
 - Development:
   - Overview: development/overview.md
   - Building: development/building.md
@@ -131,10 +128,10 @@ nav:
   - Documentation: development/documentation.md
 - Reference:
     - Configuration:
-        - Overview: reference/configuration/overview.md
         - API Server: reference/configuration/api-server.md
-        - Repository Metadata Analyzer: reference/configuration/repo-meta-analyzer.md
+    - REST API v1: reference/api/v1.md
+    - REST API v2: reference/api/v2.md
     - Schemas:
         - Notification: reference/schemas/notification.md
         - Policy: reference/schemas/policy.md
-    - Topics: reference/topics.md
+

@@ -20,11 +20,13 @@ on:
   push:
     paths:
       - "docs/**"
+      - "overrides/**"
       - mkdocs.yml
     branches:
       - main
   release:
     types:
+    - prereleased
     - released
 
 permissions: { }
@@ -47,7 +49,7 @@ jobs:
           check-latest: true
       - name: Install Requirements
         run: |-
-          pip install 'mkdocs-material[imaging]' mike
+          pip install 'mkdocs-material[imaging]' mike mkdocs-swagger-ui-tag
       - name: Determine Project Version
         id: determine_version
         run: |-
@@ -56,6 +58,8 @@ jobs:
           ALIASES=""
           if [[ $VERSION == *-SNAPSHOT ]]; then
             ALIASES="snapshot"
+          elif [[ "${{ github.event.release.prerelease }}" == "true" ]]; then
+            ALIASES=""
           else
             ALIASES="latest"
           fi
